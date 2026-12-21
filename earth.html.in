@@ -8,9 +8,9 @@
 <p>连续云层为示意合成 · MODIS 观测日期 2024-06-01</p>
 <select id="scene"><option>地图图层</option><option >原始卫星拼接</option><option>云量产品</option><option>高程浮雕</option><option>海拔等高线</option><option selected>地球 · 连续云层</option></select>
 <label><input type="checkbox" id="relief" checked>叠加高程凹凸</label>
-云层浓度<input id="cloudMix" type="range" min="0" max="100" value="77"><label><input type="checkbox" id="ink" checked>刻线着色</label><h3>01　地球基准 · 33° E</h3>
+云层浓度<input id="cloudMix" type="range" min="0" max="100" value="77"><label><input type="checkbox" id="ink" checked>刻线着色</label><h3>01　地球朝向</h3>
 <label><input type=checkbox disabled id="iso" checked>应用 Q_iso 优化映射</label>
-<label><input type=checkbox disabled id="repair" checked>棋盘拉伸修补</label><label><input type=checkbox disabled id="adaptive" checked>局部自适应</label>中央经度 <output id="deg"></output><input type=range min=-180 max=180 disabled id="lon" value="33">
+<label><input type=checkbox disabled id="repair" checked>棋盘拉伸修补</label><label><input type=checkbox disabled id="adaptive" checked>局部自适应</label>中央经度 <output id="deg"></output><input type=range min=-180 max=180 id="lon" step="0.1" value="DEFAULT_LON"><button id="resetLon">恢复默认经度</button>
 <h3>02　表面图层</h3>
 <label><input type=checkbox id="sea" checked>深海蓝</label>
 <label><input type=checkbox id="land" checked>陆地</label>
@@ -30,11 +30,15 @@ const $=id=>document.getElementById(id),c=$('view'),gl=c.getContext('webgl2',{an
 if(!gl){document.querySelector('footer').textContent='请启用 WebGL 2';throw Error('WebGL2')}
 const prog=gl.createProgram()
 function shader(type,s){let h=gl.createShader(type);gl.shaderSource(h,'#version 300 es\n'+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(prog,h)}
-shader(gl.VERTEX_SHADER,`layout(location=0)in vec3 pos;layout(location=1)in vec3 norm;layout(location=2)in vec3 base;layout(location=3)in vec3 opt;layout(location=7)in vec3 sculptNormal;layout(location=4)in vec3 field;uniform float cuts;
+shader(gl.VERTEX_SHADER,`layout(location=0)in vec3 pos;layout(location=1)in vec3 norm;layout(location=2)in vec3 base;layout(location=3)in vec3 opt;layout(location=7)in vec3 sculptNormal;layout(location=4)in vec4 field;uniform float cuts,lon;uniform highp sampler2D dem;
 uniform mat3 rot;uniform vec2 scale;layout(location=5)in vec3 fixedQ;layout(location=6)in vec3 localQ;uniform float iso,repair,adaptive;out vec3 n,q;out vec2 ph;
-void main(){vec3 p=rot*((pos-vec3(0.,1.78,0.)-norm*field.z*cuts)*.5);gl_Position=vec4(p.xy*scale,-p.z*.7,1.);n=rot*mix(norm,sculptNormal,cuts);q=base;ph=field.xy;}`)
+void main(){
+vec3 dir=normalize(base);
+vec2 geo=vec2(.5+(atan(dir.x,dir.z)+lon)/6.2831853,.5-asin(clamp(dir.y,-1.,1.))/3.14159265);
+float depth=field.z+field.w*(1.-textureLod(dem,geo,0.).r);
+vec3 p=rot*((pos-vec3(0.,1.78,0.)-norm*depth*cuts)*.5);gl_Position=vec4(p.xy*scale,-p.z*.7,1.);n=rot*mix(norm,sculptNormal,cuts);q=base;ph=field.xy;}`)
 shader(gl.FRAGMENT_SHADER,`precision highp float;in vec3 n,q;in vec2 ph;out vec4 color;
-uniform sampler2D tex,sat,baseMap,dem,patterns,cloud,aqua; uniform int scene; uniform float cloudMix,ink,relief;uniform float sea,land,coast,grid,check,opacity,cuts,widthFix,lon;
+uniform highp sampler2D tex,sat,baseMap,dem,patterns,cloud,aqua; uniform int scene; uniform float cloudMix,ink,relief;uniform float sea,land,coast,grid,check,opacity,cuts,widthFix,lon;
 void main(){vec3 v=normalize(q);vec2 uv=vec2(.5+(atan(v.x,v.z)+lon)/6.2831853,.5-asin(clamp(v.y,-1.,1.))/3.14159265);
 vec2 a=dFdx(uv),b=dFdy(uv);a.x-=round(a.x);b.x-=round(b.x);
 vec2 mask=textureGrad(tex,uv,a,b).rg;
@@ -76,12 +80,15 @@ gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DE
 let x=Math.cos(yaw),y=Math.sin(yaw),a=Math.cos(pitch),b=Math.sin(pitch)
 gl.uniformMatrix3fv(U('rot'),false,[x,b*y,-a*y,0,a,b,y,-b*x,a*x])
 let k=zoom*Math.min(1.03,1.56*w/h);gl.uniform2f(U('scale'),k*h/w,k)
-keys.forEach(id=>gl.uniform1f(U(id),+$(id).checked));gl.uniform1f(U('opacity'),$('opacity').value/100);gl.uniform1f(U('lon'),$('lon').value*Math.PI/180);$('deg').value=$('lon').value+'°'
-gl.bindBuffer(gl.ARRAY_BUFFER,buffers[3+$('stage').selectedIndex]);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,3,gl.HALF_FLOAT,false,12,0);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,3,gl.SHORT,true,12,6)
+keys.forEach(id=>gl.uniform1f(U(id),+$(id).checked));gl.uniform1f(U('opacity'),$('opacity').value/100);gl.uniform1f(U('lon'),$('lon').value*Math.PI/180);$('deg').value=Math.abs(+$('lon').value)+'°'+(+$('lon').value>0?' E':+$('lon').value<0?' W':'')
+gl.bindBuffer(gl.ARRAY_BUFFER,buffers[3+$('stage').selectedIndex]);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.HALF_FLOAT,false,14,0);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,3,gl.SHORT,true,14,8)
 gl.uniform1f(U('cloudMix'),$('cloudMix').value/100);gl.uniform1i(U('scene'),$('scene').selectedIndex);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0)}
 const sources=['MASKDATA',...EXTRA_IMAGES]
 Promise.all(sources.map((data,i)=>new Promise((resolve,reject)=>{let img=new Image();img.onerror=reject;img.onload=()=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform1i(U(['tex','sat','baseMap','dem','patterns','cloud','aqua'][i]),i);resolve()};img.src='data:image/'+(i==2?'jpeg':'png')+';base64,'+data}))).then(()=>{ready=true;draw()})
-document.oninput=draw;window.onresize=draw
+let pending=false
+function redraw(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw()})}}
+$('resetLon').onclick=()=>{$('lon').value=$('lon').defaultValue;draw()}
+document.oninput=redraw;window.onresize=redraw
 for(let mode of ['earth','board','plain'])$(mode).onclick=()=>{$('scene').selectedIndex=0;for(let id of ['sea','land','coast','grid'])$(id).checked=mode==='earth';$('check').checked=mode==='board';$('ink').checked=mode!=='plain';$('relief').checked=mode!=='plain';$('opacity').value=100;draw()}
 c.onpointerdown=e=>c.setPointerCapture(e.pointerId)
 c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.009;pitch+=e.movementY*.009;draw()}}
