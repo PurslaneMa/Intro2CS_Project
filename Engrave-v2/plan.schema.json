@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "plan/2.0"
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+    },
+    "mesh": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+[.]json$"
+    },
+    "graph": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+[.]json$"
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "live"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "geometry"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "vertex"
+              },
+              "cut": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              }
+            },
+            "required": [
+              "mode",
+              "cut"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "version",
+    "target",
+    "mesh",
+    "graph",
+    "requests"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

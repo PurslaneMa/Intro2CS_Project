@@ -1,0 +1,463 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "engrave/2.0"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "op": {
+                "const": "position"
+              },
+              "domain": {
+                "enum": [
+                  "object",
+                  "S2",
+                  "field",
+                  "coverage",
+                  "length"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "op",
+              "domain",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "op": {
+                "const": "sphere"
+              },
+              "domain": {
+                "enum": [
+                  "object",
+                  "S2",
+                  "field",
+                  "coverage",
+                  "length"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "values"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "op",
+              "domain",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "op": {
+                "const": "rotate"
+              },
+              "domain": {
+                "enum": [
+                  "object",
+                  "S2",
+                  "field",
+                  "coverage",
+                  "length"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "axis": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "degrees": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "axis",
+                  "degrees"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "op",
+              "domain",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "op": {
+                "const": "twist"
+              },
+              "domain": {
+                "enum": [
+                  "object",
+                  "S2",
+                  "field",
+                  "coverage",
+                  "length"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "axis": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "degrees": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "axis",
+                  "degrees"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "op",
+              "domain",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "op": {
+                "const": "stripes"
+              },
+              "domain": {
+                "enum": [
+                  "object",
+                  "S2",
+                  "field",
+                  "coverage",
+                  "length"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "axis": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "period": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "phase": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "axis",
+                  "period",
+                  "phase"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "op",
+              "domain",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "op": {
+                "const": "waves"
+              },
+              "domain": {
+                "enum": [
+                  "object",
+                  "S2",
+                  "field",
+                  "coverage",
+                  "length"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295
+                  },
+                  "terms": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 3,
+                          "maxItems": 3
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "seed",
+                  "terms"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "op",
+              "domain",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "op": {
+                "const": "profile"
+              },
+              "domain": {
+                "enum": [
+                  "object",
+                  "S2",
+                  "field",
+                  "coverage",
+                  "length"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "halfWidth": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "shape": {
+                    "enum": [
+                      "v",
+                      "u",
+                      "cosine",
+                      "flat",
+                      "gaussian"
+                    ]
+                  }
+                },
+                "required": [
+                  "halfWidth",
+                  "shape"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "op",
+              "domain",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "op": {
+                "const": "depth"
+              },
+              "domain": {
+                "enum": [
+                  "object",
+                  "S2",
+                  "field",
+                  "coverage",
+                  "length"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "height": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "height"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "op",
+              "domain",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "output": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+    },
+    "meshSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "nodes",
+    "output"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

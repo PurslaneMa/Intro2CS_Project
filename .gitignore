@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+cache/
+export/
+study/
+*.bin
+*.exe
+*.csv
+*.ply
+*.html
+*.log
+SphereNoise/*-best.txt
+SphereNoise/best.txt
+SphereNoise/iso
+SphereLab/fit
+SphereNoise/*-report.json

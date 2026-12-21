@@ -1,0 +1,29 @@
+{
+  "mesh": "NaiwaLeg.npz",
+  "mapping": "Q_adaptive.npy",
+
+  "seed": 42,
+  "profile": "cosine",
+  "width": 0.015,
+  "depth": 0.004,
+  "offset": 0.37,
+  "isoline": {
+    "frequency": 4.2,
+    "interval": 0.26
+  },
+  "parallel": {
+    "axis": [
+      0.32,
+      1,
+      0.08
+    ],
+    "interval": 0.095,
+    "amount": 0.1
+  },
+  "warp": {
+    "frequency": 3.6,
+    "interval": 0.29,
+    "strength": 0.17,
+    "warpFrequency": 2.5
+  }
+}

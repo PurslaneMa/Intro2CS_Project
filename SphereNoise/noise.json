@@ -1,0 +1,12 @@
+{
+ "version":"sphere-noise/1",
+ "meshSha256":"72a00ad25e1e4f2b7954c1640a00e3a1f1a662268e8da3f0a7bb926b6ca41467",
+ "mapping":"Q_iso.npy",
+ "mesh":"../SphereLab/Naiwa/mesh.npz",
+ "units":"model",
+ "direction":"inward",
+ "materials":{
+  "perlin":{"seed":17,"frequency":8.0,"octaves":1,"gain":0.5,"lacunarity":2.0,"bias":0,"contrast":4,"maxDepth":0.006},
+  "cloud":{"seed":17,"frequency":2.45,"octaves":6,"gain":0.55,"lacunarity":2.03,"bias":0.025,"contrast":4.4,"maxDepth":0.006}
+ }
+}
