@@ -1,0 +1,34 @@
+"""Build an offline Earth comparison page from the exported layers."""
+from pathlib import Path
+import base64,json
+from PIL import Image
+from io import BytesIO
+import numpy as np
+from earth_fields import normals
+root=Path('export')
+report=json.loads((root/'earth/report.json').read_text())
+layers=report['layers']
+def enc(b): return base64.b64encode(b).decode()
+def read(k):return enc(Path('earth',k).read_bytes())
+v=np.fromfile(root/'V.bin','<f4').reshape(-1,3)
+f=np.fromfile(root/'F.bin','<u4').reshape(-1,3)
+n=normals(v.astype(float),f)
+arrays=[enc(v.tobytes()),enc(np.rint(n*32767).astype('<i2').tobytes()),enc((root/'Q.bin').read_bytes())]
+for name in layers:
+    folder=root/'earth'/name
+    path=json.loads((folder/'manifest.json').read_text())['buffers']['phase']['file']
+    phase=np.fromfile(folder/path,'<f4').reshape(-1,2)
+    depth=np.fromfile(folder/'depth.bin','<f4')
+    arrays.append(enc(np.column_stack([phase,depth]).astype('<f2').tobytes()))
+arrays.append(enc(f.tobytes()))
+h=BytesIO()
+Image.fromarray(np.rint(np.clip(np.load('earth/meters.npy')/5600,0,1)**.65*255).astype('uint8')).save(h,format='PNG')
+mask=enc(Path('SphereNoise/earth-mask.png').read_bytes())
+images=[read('satellite.png'),read('earth.jpg'),enc(h.getvalue()),mask,read('modis.png'),read('aqua.png')]
+labels={'waves':'球面随机波','multi':'多尺度内蕴纹理','principal':'主曲率引导','maze':'反应扩散 A','coral':'反应扩散 B','surface':'闭环修补','intrinsic':'内蕴纹理','reaction':'反应扩散'}
+options=''.join('<option>'+labels.get(k,k)+'</option>' for k in layers)
+s=Path('earth.html.in').read_text(encoding='utf8')
+s=s.replace('LAYEROPTIONS',options).replace('LAYERNAMES',json.dumps(list(layers))).replace('SLOTCOUNT',str(len(layers)+3))
+s=s.replace('MASKDATA',mask).replace('EXTRA_IMAGES',json.dumps(images)).replace('BUFFERDATA',json.dumps(arrays))
+s=s.replace('.015*max',str(float(report['config']['width']))+'*max')
+Path('Earth.html').write_text(s,encoding='utf8')

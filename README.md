@@ -66,3 +66,26 @@ compare.py 专用于默认奶蛙和 0.015 的全槽宽，输出 export/compariso
 - blocks 是按序执行的列表，每个块有 apply。guide 增大与指定三维轴对齐边的扩散权重，近似沿投影方向延伸纹路，尚不使用主曲率或骨架。calibrate 以面积平均梯度模重标定全局密度。curvature 使用半余切权重离散归一化梯度散度并按局部刚度限步。prune 逐整数层沿三角形边追踪闭合分支，只有周长低于 smallLoop、单侧连通区不超过 cap、相位偏差不超过 0.35 周期且没有额外边界时才尝试填平。它是局部启发式，没有计算持久同调。结果不保证保持所有曲线拓扑。
 - 每个生效步骤以前序哈希和本层参数作为缓存依据。调整顺序或参数后按需重算，关掉的步骤不参与键计算。最终重算梯度与余弦槽深，正值向内。输出 phase.bin 为 N×2，depth.bin 为 N，均为小端 float32。本入口只管理相位链，不重新训练参数化。
 - --benchmark 在 report.json 记录每个前缀的执行时间（不含评测）、缓存命中、曲线条数、短圈数、总线长、单位长度绝对转角和局部密度相对误差。转角使用跨边展开后的线段夹角，密度误差为面积平均的 |spacing × 梯度模 − 1|。短圈消失不代表有限槽宽下所有残留小点都消失。反应扩散以斑纹为目标，不适合只按等距性排序。
+
+## 地球奶蛙固定对照
+
+保持原版 Naiwa.html 与 export 根资产。根目录先运行默认 python main.py project.json，再依次运行
+
+~~~sh
+python earth_fields.py
+python earth_mesh.py
+python earth_view.py
+~~~
+
+双击 Earth.html。锁定 Q_adaptive 和东经 33°，默认显示同日 Terra 与 Aqua 合成。关闭雕刻与位移可看原网格。切换贴图不会改变已烘焙的地形。高程凹凸与线宽开关只影响预览着色。页面用压缩后的顶点属性进行位移和刻线着色，正式渲染以导出的 float32 几何为准。
+
+earth.json 设定热扩散尺度、频带权重、主曲率引导步数、Gray–Scott 预设的 feed、kill、迭代次数，以及统一地形深度、刻槽深度和全宽。multi 为同一随机场的多尺度热扩散混合，principal 从平滑法线的切平面导数估算主方向，沿绝对曲率较小方向增强扩散，近脐点降低引导强度。maze 和 coral 是两组数值预设，不承诺特定斑纹。改完配置后重跑上述三步。旧版 blocks 和实验结果可按需加入，例如先执行相应的生成脚本，然后运行
+
+~~~sh
+python earth_mesh.py waves multi principal maze coral surface intrinsic reaction gabor=study/gabor/export/phase.bin harmonic=study/harmonic/export/phase.bin
+python earth_view.py
+~~~
+
+每次按提供的顺序重建图层列表。自定义输入需与当前奶蛙顶点顺序严格一致，裸表没有拓扑元数据，程序只检查长度、有限性和梯度非负。不同纹理只取相位和梯度，用统一的余弦槽截面重算实际深度。波纹以根目录默认导出的 phase.bin 为准。
+
+渲染端 await loadNaiwa('./export/earth/principal/')。V 已位移，勿再叠加 depth，建议根据新 V 和 F 重算法线。保留父目录共享文件。每个面在原面法线方向的有向投影面积须大于原面积的 8%，不通过时减半相关顶点位移并复查。export/earth/report.json 记录受限顶点。此检查不排除非相邻面自交，未做细分，低于采样分辨率的细槽仍建议片元着色。
