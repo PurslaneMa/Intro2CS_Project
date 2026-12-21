@@ -24,7 +24,7 @@ def project(v,f,n,depth):
         bad=np.concatenate(failed)
         if not step: initial=len(bad)
         if not len(bad):
-            return q,scale*depth,dict(initialUnsafe=int(initial),limited=int(sum(scale<1)),finalUnsafe=0)
+            return q,scale*depth,scale,dict(initialUnsafe=int(initial),limited=int(sum(scale<1)),finalUnsafe=0)
         scale[np.unique(f[bad])]*=.5
     raise ValueError('Could not certify orientation')
 
@@ -32,7 +32,7 @@ def run(names):
     root=Path('export')
     c=json.loads(Path('earth.json').read_text())
     base=json.loads((root/'graph.json').read_text())['config']
-    if base['mapping']!='adaptive' or base['longitude']!=33:
+    if base['mapping']!='adaptive':
         raise ValueError('Restore default project.json and run main.py')
     meta=json.loads((root/'manifest.json').read_text())
     def load(key):
@@ -56,7 +56,7 @@ def run(names):
     load('Q')
     target=root/'earth'
     target.mkdir(exist_ok=True)
-    result=dict(meshHash=meta['meshHash'],config=c,longitude=33,layers={})
+    result=dict(meshHash=meta['meshHash'],config=c,longitude=base["longitude"],layers={})
     for spec in names:
         name,_,custom=spec.partition('=')
         if not name.isidentifier() or not name.isascii() or name in result['layers']:
@@ -80,9 +80,13 @@ def run(names):
         u=np.clip((broad-lo)/max(hi-lo,1e-9),0,1)
         body=c['bodyDepth']*u*u*(3-2*u)*protection
         depth=body+protection*(c['relief']*(1-height)+c['groove']*groove)
-        new,d,stats=project(v,f,n,depth)
+        new,d,scale,stats=project(v,f,n,depth)
         stats.update(bodyRange=[float(body.min()),float(body.max())],meanDepth=float(d.mean()))
         folder=target/name;folder.mkdir(exist_ok=True)
+        # Separate the model-fixed features from the rotating height map.
+        fixed=scale*(body+protection*c['groove']*groove)
+        amplitude=scale*protection*c['relief']
+        np.column_stack((fixed,amplitude)).astype('<f4').tofile(folder/'split.bin')
         new.tofile(folder/'V.bin')
         d.astype('<f4').tofile(folder/'depth.bin')
         graph=dict(version='naiwa/1',config=dict(base,field=name,earthLayer=c,reliefDepth=c['relief'],grooveWeight=1,

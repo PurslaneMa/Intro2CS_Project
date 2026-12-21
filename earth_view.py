@@ -18,12 +18,12 @@ for name in layers:
     folder=root/'earth'/name
     path=json.loads((folder/'manifest.json').read_text())['buffers']['phase']['file']
     phase=np.fromfile(folder/path,'<f4').reshape(-1,2)
-    depth=np.fromfile(folder/'depth.bin','<f4')
-    new=np.fromfile(folder/'V.bin','<f4').reshape(-1,3)
+    split=np.fromfile(folder/'split.bin','<f4').reshape(-1,2)
+    new=v-n*split[:,0,None]
     vn=normals(new.astype(float),f)
-    record=np.empty((len(v),6),dtype='<i2')
-    record[:,:3]=np.column_stack([phase,depth]).astype('<f2').view('<i2')
-    record[:,3:]=np.rint(vn*32767)
+    record=np.empty((len(v),7),dtype='<i2')
+    record[:,:4]=np.column_stack([phase,split]).astype('<f2').view('<i2')
+    record[:,4:]=np.rint(vn*32767)
     arrays.append(enc(record.tobytes()))
 arrays.append(enc(f.tobytes()))
 h=BytesIO()
@@ -33,6 +33,7 @@ images=[read('satellite.png'),read('earth.jpg'),enc(h.getvalue()),read('clouds.p
 labels={'waves':'球面随机波','multi':'多尺度内蕴纹理','principal':'主曲率引导','maze':'反应扩散 A','coral':'反应扩散 B','surface':'闭环修补','intrinsic':'内蕴纹理','reaction':'反应扩散'}
 options=''.join('<option>'+labels.get(k,k)+'</option>' for k in layers)
 s=Path('earth.html.in').read_text(encoding='utf8')
+s=s.replace('DEFAULT_LON',str(report['longitude']))
 s=s.replace('LAYEROPTIONS',options).replace('LAYERNAMES',json.dumps(list(layers))).replace('SLOTCOUNT',str(len(layers)+3))
 s=s.replace('MASKDATA',mask).replace('EXTRA_IMAGES',json.dumps(images)).replace('BUFFERDATA',json.dumps(arrays))
 s=s.replace('.015*max',str(float(report['config']['width']))+'*max')
