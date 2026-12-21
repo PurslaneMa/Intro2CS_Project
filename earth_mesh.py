@@ -2,7 +2,7 @@
 import json,hashlib,sys
 from pathlib import Path
 import numpy as np
-from earth_fields import normals
+from earth_fields import normals, Surface
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -42,6 +42,16 @@ def run(names):
         return np.fromfile(path,item['dtype']).reshape(item['shape'])
     v=load('V').astype(float); f=load('F')
     n=normals(v,f)
+    surface=Surface(v,f)
+    # Soft anatomical protection for the fixed Naiwa asset.
+    x,y,z=v.T
+    def ramp(t):
+        t=np.clip(t,0,1)
+        return t*t*(3-2*t)
+    face=ramp((y-2.77)/.33)
+    hands=ramp((abs(x)-.69)/.17)*ramp((1.9-y)/.4)
+    feet=1-ramp((y-.11)/.29)
+    protection=1-.93*np.maximum.reduce([face,hands,feet])
     height=np.clip(load('meters')/5600,0,1)**.65
     load('Q')
     target=root/'earth'
@@ -64,8 +74,14 @@ def run(names):
         if not np.isfinite(table).all() or np.any(g<0):raise ValueError('Invalid phase table')
         t=np.minimum(1,2*abs(p-np.rint(p))/(np.maximum(g,1e-12)*c['width']))
         groove=.5+.5*np.cos(np.pi*t)
-        depth=c['relief']*(1-height)+c['groove']*groove
+        # The smooth signed phase controls the broad relief independently of cuts.
+        broad=surface.smooth(surface.walk,p.astype(float),c['bodySteps'])
+        lo,hi=np.percentile(broad,[3,97])
+        u=np.clip((broad-lo)/max(hi-lo,1e-9),0,1)
+        body=c['bodyDepth']*u*u*(3-2*u)*protection
+        depth=body+protection*(c['relief']*(1-height)+c['groove']*groove)
         new,d,stats=project(v,f,n,depth)
+        stats.update(bodyRange=[float(body.min()),float(body.max())],meanDepth=float(d.mean()))
         folder=target/name;folder.mkdir(exist_ok=True)
         new.tofile(folder/'V.bin')
         d.astype('<f4').tofile(folder/'depth.bin')
