@@ -1,0 +1,32 @@
+{
+  "mesh": "SphereNoise/NaiwaLeg.npz",
+  "source": "reaction",
+  "seed": 42,
+  "spacing": 0.065,
+  "width": 0.015,
+  "depth": 0.004,
+  "smallLoop": 0.045,
+  "blocks": [
+    {
+      "op": "guide",
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "steps": 24,
+      "strength": 28,
+      "apply": false
+    },
+    {
+      "op": "calibrate",
+      "offset": 0
+    },
+    {
+      "op": "prune",
+      "cap": 128
+    }
+  ],
+  "steps": 240,
+  "offset": 0
+}

@@ -1,0 +1,32 @@
+{
+  "mesh": "SphereNoise/NaiwaLeg.npz",
+  "source": "phase",
+  "phase": "export/phase.bin",
+  "seed": 42,
+  "spacing": 0.085,
+  "width": 0.015,
+  "depth": 0.004,
+  "smallLoop": 0.09,
+  "blocks": [
+    {
+      "op": "guide",
+      "apply": false,
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "steps": 15
+    },
+    {
+      "op": "curvature",
+      "apply": true,
+      "steps": 3
+    },
+    {
+      "op": "prune",
+      "apply": true,
+      "cap": 256
+    }
+  ]
+}
