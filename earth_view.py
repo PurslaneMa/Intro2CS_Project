@@ -25,7 +25,22 @@ for name in layers:
     record[:,:4]=np.column_stack([phase,split]).astype('<f2').view('<i2')
     record[:,4:]=np.rint(vn*32767)
     arrays.append(enc(record.tobytes()))
-arrays.append(enc(f.tobytes()))
+# Cluster only for interaction. Retain original vertex IDs and all attributes.
+def preview_indices(v,f,step=.014):
+    cell=np.floor(v/step).astype(np.int32)
+    code=np.ravel_multi_index((cell-cell.min(0)).T,np.ptp(cell,axis=0)+1)
+    _,group=np.unique(code,return_inverse=True)
+    group=group.ravel()
+    dist=((v/step-cell-.5)**2).sum(1)
+    order=np.lexsort((dist,group))
+    first=order[np.r_[True,np.diff(group[order])!=0]]
+    a,b,c=first[group[f]].T
+    keep=(a!=b)&(b!=c)&(c!=a)
+    return np.stack([a[keep],b[keep],c[keep]],axis=1).astype('<u4')
+
+preview=preview_indices(v,f)
+print('Interaction triangles',len(preview),'full',len(f))
+arrays.extend([enc(f.tobytes()),enc(preview.tobytes())])
 h=BytesIO()
 Image.fromarray(np.rint(np.clip(np.load('earth/meters.npy')/5600,0,1)**.65*255).astype('uint8')).save(h,format='PNG')
 mask=enc(Path('SphereNoise/earth-mask.png').read_bytes())
@@ -36,5 +51,6 @@ s=Path('earth.html.in').read_text(encoding='utf8')
 s=s.replace('DEFAULT_LON',str(report['longitude']))
 s=s.replace('LAYEROPTIONS',options).replace('LAYERNAMES',json.dumps(list(layers))).replace('SLOTCOUNT',str(len(layers)+3))
 s=s.replace('MASKDATA',mask).replace('EXTRA_IMAGES',json.dumps(images)).replace('BUFFERDATA',json.dumps(arrays))
+s=s.replace('.0075*max',str(float(report['config']['width'])/2)+'*max')
 s=s.replace('.015*max',str(float(report['config']['width']))+'*max')
 Path('Earth.html').write_text(s,encoding='utf8')

@@ -11,7 +11,7 @@
 云层浓度<input id="cloudMix" type="range" min="0" max="100" value="77"><label><input type="checkbox" id="ink" checked>刻线着色</label><h3>01　地球朝向</h3>
 <label><input type=checkbox disabled id="iso" checked>应用 Q_iso 优化映射</label>
 <label><input type=checkbox disabled id="repair" checked>棋盘拉伸修补</label><label><input type=checkbox disabled id="adaptive" checked>局部自适应</label>中央经度 <output id="deg"></output><input type=range min=-180 max=180 id="lon" step="0.1" value="DEFAULT_LON"><button id="resetLon">恢复默认经度</button>
-<h3>02　表面图层</h3>
+<label><input type=checkbox checked id="fast">拖动时轻量预览</label><small id="quality"></small><h3>02　表面图层</h3>
 <label><input type=checkbox id="sea" checked>深海蓝</label>
 <label><input type=checkbox id="land" checked>陆地</label>
 <label><input type=checkbox id="coast" checked>海岸线</label>
@@ -60,20 +60,29 @@ if(scene==3||scene==4)col=mix(vec3(.08,.24,.32),vec3(.97,.8,.48),min(1.,.45*mask
 if(scene==4&&h>.01){float z=pow(h,1./.65)*11.2;col*=.32+.68*smoothstep(.01,.09,abs(z-round(z)));}
 if(scene==5){float alpha=textureGrad(patterns,uv,a,b).a;col=mix(baseCol,vec3(.985,.992,1.),cloudMix*(1.-pow(1.-alpha,3.5)));}
 float t=clamp(abs(ph.x-round(ph.x))*2./(.015*max(.01,mix(11.765,ph.y,widthFix))),0.,1.);
-float groove=ink*cuts*(.5+.5*cos(3.141593*t));
+float footprint=max(fwidth(ph.x),.00001);
+float halfWidth=.0075*max(.01,mix(11.765,ph.y,widthFix));
+float distPhase=abs(ph.x-round(ph.x));
+float filtered=clamp((min(distPhase+.5*footprint,halfWidth)-max(distPhase-.5*footprint,-halfWidth))/footprint,0.,1.)*.5;
+float groove=ink*cuts*mix(.5+.5*cos(3.141593*t),filtered,smoothstep(.45,1.6,footprint/halfWidth));
 col=mix(col,vec3(.94,.71,.30),groove*.78);
 vec3 N=normalize(n+vec3(dFdx(groove),dFdy(groove),0.)*.58+vec3(-dFdx(h),-dFdy(h),0.)*(scene==3?3.:relief*3.));float light=.49+.58*max(0.,dot(N,normalize(vec3(-.48,.75,.56))));
 color=vec4(col*light+.11*pow(1.-abs(N.z),3.),1.);}`)
 gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog)
 const raw=BUFFERDATA
-let count=0
+let count=0,previewCount=0
 const buffers=raw.map((s,i)=>{const str=atob(s),bytes=new Uint8Array(str.length);for(let j=0;j<str.length;j++)bytes[j]=str.charCodeAt(j)
-const target=i===SLOTCOUNT?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,buf=gl.createBuffer();gl.bindBuffer(target,buf);gl.bufferData(target,bytes,gl.STATIC_DRAW)
-if(i<3){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,i===1?gl.SHORT:gl.FLOAT,true,0,0)}if(i===SLOTCOUNT)count=bytes.length/4;return buf})
+const target=i>=SLOTCOUNT?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,buf=gl.createBuffer();gl.bindBuffer(target,buf);gl.bufferData(target,bytes,gl.STATIC_DRAW)
+if(i<3){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,i===1?gl.SHORT:gl.FLOAT,true,0,0)}if(i===SLOTCOUNT)count=bytes.length/4;if(i===SLOTCOUNT+1)previewCount=bytes.length/4;return buf})
 raw.length=0
 let yaw=0,pitch=0,zoom=1,ready=false
-const U=k=>gl.getUniformLocation(prog,k),keys=['ink','relief','iso','repair','adaptive','sea','land','coast','grid','check','cuts','widthFix']
-function draw(){if(!ready)return
+const uniforms=new Map();function U(k){if(!uniforms.has(k))uniforms.set(k,gl.getUniformLocation(prog,k));return uniforms.get(k)}
+const keys=['ink','relief','iso','repair','adaptive','sea','land','coast','grid','check','cuts','widthFix']
+function draw(interacting=false){if(!ready)return
+const quick=interacting===true&&$('fast').checked&&zoom<2.2
+const triangles=quick?previewCount:count
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffers[SLOTCOUNT+(quick?1:0)])
+$('quality').textContent=(quick?'预览 · ':'全精度 · ')+(triangles/3).toLocaleString()+' 面'
 let w=Math.round(c.clientWidth*devicePixelRatio),h=Math.round(c.clientHeight*devicePixelRatio)
 if(c.width!=w||c.height!=h){c.width=w;c.height=h}
 gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -82,18 +91,25 @@ gl.uniformMatrix3fv(U('rot'),false,[x,b*y,-a*y,0,a,b,y,-b*x,a*x])
 let k=zoom*Math.min(1.03,1.56*w/h);gl.uniform2f(U('scale'),k*h/w,k)
 keys.forEach(id=>gl.uniform1f(U(id),+$(id).checked));gl.uniform1f(U('opacity'),$('opacity').value/100);gl.uniform1f(U('lon'),$('lon').value*Math.PI/180);$('deg').value=Math.abs(+$('lon').value)+'°'+(+$('lon').value>0?' E':+$('lon').value<0?' W':'')
 gl.bindBuffer(gl.ARRAY_BUFFER,buffers[3+$('stage').selectedIndex]);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.HALF_FLOAT,false,14,0);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,3,gl.SHORT,true,14,8)
-gl.uniform1f(U('cloudMix'),$('cloudMix').value/100);gl.uniform1i(U('scene'),$('scene').selectedIndex);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0)}
+gl.uniform1f(U('cloudMix'),$('cloudMix').value/100);gl.uniform1i(U('scene'),$('scene').selectedIndex);gl.drawElements(gl.TRIANGLES,triangles,gl.UNSIGNED_INT,0)}
 const sources=['MASKDATA',...EXTRA_IMAGES]
 Promise.all(sources.map((data,i)=>new Promise((resolve,reject)=>{let img=new Image();img.onerror=reject;img.onload=()=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform1i(U(['tex','sat','baseMap','dem','patterns','cloud','aqua'][i]),i);resolve()};img.src='data:image/'+(i==2?'jpeg':'png')+';base64,'+data}))).then(()=>{ready=true;draw()})
-let pending=false
-function redraw(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw()})}}
-$('resetLon').onclick=()=>{$('lon').value=$('lon').defaultValue;draw()}
-document.oninput=redraw;window.onresize=redraw
+let pending=0,settle=0
+function finish(){clearTimeout(settle);cancelAnimationFrame(pending);pending=0;draw()}
+function redraw(){
+ clearTimeout(settle)
+ if(!pending)pending=requestAnimationFrame(()=>{pending=0;draw(true)})
+ settle=setTimeout(finish,180)
+}
+$('lon').onchange=finish
+c.onlostpointercapture=finish
+$('resetLon').onclick=()=>{$('lon').value=$('lon').defaultValue;finish()}
+document.oninput=e=>e.target.type==="range"?redraw():finish();window.onresize=redraw
 for(let mode of ['earth','board','plain'])$(mode).onclick=()=>{$('scene').selectedIndex=0;for(let id of ['sea','land','coast','grid'])$(id).checked=mode==='earth';$('check').checked=mode==='board';$('ink').checked=mode!=='plain';$('relief').checked=mode!=='plain';$('opacity').value=100;draw()}
 c.onpointerdown=e=>c.setPointerCapture(e.pointerId)
-c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.009;pitch+=e.movementY*.009;draw()}}
-c.onwheel=e=>{e.preventDefault();zoom=Math.min(5,Math.max(.5,zoom*Math.exp(-e.deltaY*.001)));draw()}
-c.ondblclick=()=>{yaw=pitch=0;zoom=1;draw()}
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.009;pitch+=e.movementY*.009;redraw()}}
+c.onwheel=e=>{e.preventDefault();zoom=Math.min(5,Math.max(.5,zoom*Math.exp(-e.deltaY*.001)));redraw()}
+c.ondblclick=()=>{yaw=pitch=0;zoom=1;finish()}
 function download(url,name){let a=document.createElement('a');a.href=url;a.download=name;a.click()}
 $('save').onclick=()=>{gl.clearColor(.065,.12,.16,1);draw();download(c.toDataURL(),'Naiwa.png');gl.clearColor(0,0,0,0);draw()}
 $('config').onclick=()=>download('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({...Object.fromEntries(keys.map(k=>[k,$(k).checked])),cloudMix:+$('cloudMix').value,scene:$('scene').selectedIndex,longitude:+$('lon').value,opacity:+$('opacity').value/100,phase:LAYERNAMES[$('stage').selectedIndex],yaw,pitch,zoom},null,2)),'Naiwa.json')
