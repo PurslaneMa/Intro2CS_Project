@@ -1,8 +1,12 @@
+## 技术报告
+
+[在线阅读](TECH_REPORT.md) · [PDF（9 页）](docs/report/Naiwa-Report.pdf) · [离线 HTML](docs/report/Naiwa-Report.html)
+
 # 渲染交付
 
 直接使用 [交付说明](RENDER.md) 和 [默认经度网格](render/naiwa.npz)。
 
-﻿# Intro2CS Project · 奶蛙曲面雕刻
+# Intro2CS Project · 奶蛙曲面雕刻
 
 仓库保留生产模型、球面映射、地球纹理、算法源码和渲染接口。预览图、测试模型、缓存和二进制导出均在本地生成。
 
