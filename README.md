@@ -1,3 +1,7 @@
+# 渲染交付
+
+直接使用 [交付说明](RENDER.md) 和 [默认经度网格](render/naiwa.npz)。
+
 ﻿# Intro2CS Project · 奶蛙曲面雕刻
 
 仓库保留生产模型、球面映射、地球纹理、算法源码和渲染接口。预览图、测试模型、缓存和二进制导出均在本地生成。
@@ -136,3 +140,25 @@ python topology_benchmark.py
 - cycles.json 给出环路顶点索引，report.json 给出周期绕数、长宽比、面积误差、拉伸和翻转统计。不同编号可能改变纹理原点或方向。engraved.ply 和 engraved.npz 是面积校正后的雕刻示例。
 
 运行 `python topology.py` 生成基础样例，再运行 `python verify_torus.py` 验证打乱编号的五组网格及开口和双孔反例。对比图位于 export/auto_torus/comparison.png。
+
+## 全顶点球面随机波联合优化实验
+
+使用默认 project.json 完成 main.py 和地球五方案导出后，在项目根目录安装 PyTorch 2.x，再依次运行
+
+```powershell
+python joint.py 24
+python joint_export.py
+python joint_check.py
+python joint_metrics.py
+python diagnose_wave.py
+python earth_view.py --joint
+```
+
+打开 Earth-Joint.html。第一项使用全分辨率联合解，第二项为手部局部控制版。切换灰模并保留方案几何，可以观察真实刻槽。联合方案在拖动时仍使用全网格。
+
+联合变量为单位球上每顶点的噪声方向和每顶点低频法向位移。保留原始地理方向。先在球面上用间距 0.08 和 0.032 的两级三维控制网格聚合切向梯度，局部缩短可能导致翻面的控制点步长。再对移动后的随机波做五轮有限元相位校正并重算线宽，最后进行全顶点优化。球面随机波在新方向上重新求值，增量同时进入相位和低频目标。地形随经度变化，刻槽和低频形变固定。局部法向变化与沿边最短路给出全身统一的位移上限。球面面积下限取各面初始值的 85%。手部分区只用于联合解的事后统计。
+
+export/joint/mesh.npz 中 V 已含默认经度的形变，F 为原索引，Qwave 用于噪声，Qgeo 用于地理图层。勿再次施加 depth。split.bin 是两个小端 float32，分别为固定深度和地形振幅。comparison.json 按原网格面积加权汇总全身、指尖和躯干的第 10、50、90 百分位，默认目标间距为 0.085。report.json 中 loss 数组各列依次为加权总损失、面积项、各向异性项、纹理项、位移梯度项、深度保真项、最小相对球面面积、最小投影面积比。分项为未加权均值。edgeChange 是边长相对变化绝对值的中位数、99 分位数和最大值。
+
+导出检查对打包精度下每个面的三个高程独立取 0 或 1，共八种组合。投影有向面积关于每个高程分别为仿射函数，因此这些角点涵盖全部经度的局部朝向极值。该检查不覆盖非邻接三角形之间的碰撞。当前仅球面随机波支持联合求解。
+也可在完成基础导出后运行 `python run_joint.py 24` 串联上述六步。

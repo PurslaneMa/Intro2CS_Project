@@ -49,9 +49,11 @@ def run(names):
         t=np.clip(t,0,1)
         return t*t*(3-2*t)
     face=ramp((y-2.77)/.33)
-    hands=ramp((abs(x)-.69)/.17)*ramp((1.9-y)/.4)
+
     feet=1-ramp((y-.11)/.29)
-    protection=1-.93*np.maximum.reduce([face,hands,feet])
+    from hand_guard import HandRelief
+    hands=HandRelief(v,f,n)
+    protection=1-.93*np.maximum(face,feet)
     height=np.clip(load('meters')/5600,0,1)**.65
     load('Q')
     target=root/'earth'
@@ -79,13 +81,16 @@ def run(names):
         lo,hi=np.percentile(broad,[3,97])
         u=np.clip((broad-lo)/max(hi-lo,1e-9),0,1)
         body=c['bodyDepth']*u*u*(3-2*u)*protection
-        depth=body+protection*(c['relief']*(1-height)+c['groove']*groove)
+        incision=protection*c['groove']*groove
+        amplitude=protection*c['relief']
+        hands.apply(body,incision,amplitude)
+        depth=body+incision+amplitude*(1-height)
         new,d,scale,stats=project(v,f,n,depth)
         stats.update(bodyRange=[float(body.min()),float(body.max())],meanDepth=float(d.mean()))
         folder=target/name;folder.mkdir(exist_ok=True)
         # Separate the model-fixed features from the rotating height map.
-        fixed=scale*(body+protection*c['groove']*groove)
-        amplitude=scale*protection*c['relief']
+        fixed=scale*(body+incision)
+        amplitude*=scale
         np.column_stack((fixed,amplitude)).astype('<f4').tofile(folder/'split.bin')
         new.tofile(folder/'V.bin')
         d.astype('<f4').tofile(folder/'depth.bin')
