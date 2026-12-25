@@ -174,7 +174,7 @@ Qgeo 固定地球经纬度，Qwave 控制球面噪声。两者共享原网格索
 
 球面候选必须保持各面有向面积代理量不低于初始值的 85%。对 WebGL 打包数据，三角形的投影有向面积对三个顶点的地形采样值分别为仿射函数，因此检查 2³ 个端点组合即可覆盖经度变化下的局部朝向。另用 PyMeshLab 检查默认经度网格中的自交。两项检查分别处理局部翻面与远处曲面相撞。
 
-*源码定位　sphere_flow.py、joint.py、joint_export.py、joint_check.py。*
+*源码定位　joint/sphere_flow.py、joint/joint.py、joint/joint_export.py、joint/joint_check.py。*
 
 ---
 
@@ -235,6 +235,6 @@ V3 默认导出的全身平均位移为 0.01742，手部为 0.00692。全身边�
 2. **跨资产评测。** 固定尺度、采样密度与随机种子组，报告每个模型的面积、拉伸、真实线长密度及自交。把经验刻深改成相对局部特征尺寸的比例。
 3. **各向异性。** 为 Gabor 等方向纹理引入切向方向场和跨面平行移动，单独评估方向奇点、断线和频率失真。
 
-**复现入口**　[仓库快照](https://github.com/PurslaneMa/Intro2CS_Project/tree/fc08f89) · [渲染说明](https://github.com/PurslaneMa/Intro2CS_Project/blob/fc08f89/RENDER.md) · [对照数据](https://github.com/PurslaneMa/Intro2CS_Project/blob/fc08f89/render/comparison.json)。依 README 生成默认地球五层，再运行 python run_joint.py 24。
+**复现入口**　[仓库快照](https://github.com/PurslaneMa/Intro2CS_Project/tree/fc08f89) · [渲染说明](https://github.com/PurslaneMa/Intro2CS_Project/blob/fc08f89/RENDER.md) · [对照数据](https://github.com/PurslaneMa/Intro2CS_Project/blob/fc08f89/render/comparison.json)。依 README 生成默认地球五层，再运行 python joint/run_joint.py 24。
 
 **数据来源**　项目 README 记录了 NASA EOSDIS GIBS 2024-06-01 Terra/Aqua MODIS 影像、GMT SRTM15 Earth Relief v2.7 的 20 弧分高程、Natural Earth 1:110m 海岸线及 three-globe 补充底图。本文数值来自项目源码、导出记录与本地复算。

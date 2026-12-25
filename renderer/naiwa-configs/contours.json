@@ -1,0 +1,19 @@
+{
+  "mapping": "adaptive",
+  "field": "contours",
+  "frequency": 3,
+  "seed": 42,
+  "mode": "sphere",
+  "spacing": 0.085,
+  "stage": "raw",
+  "widthFix": true,
+  "tool": {
+    "width": 0.015,
+    "depth": 0.004,
+    "profile": "cosine",
+    "offset": 0.37
+  },
+  "longitude": 33,
+  "reliefDepth": 0.008,
+  "grooveWeight": 0.25
+}

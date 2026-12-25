@@ -1,0 +1,33 @@
+Stanford Bunny（资源名：stanford-bunny）
+=====================================
+
+来源
+----
+Stanford 3D Scanning Repository
+https://graphics.stanford.edu/data/3Dscanrep/
+
+原始文件：bunny.tar.gz → reconstruction/bun_zipper_res2.ply
+（1996 年用 zipper 程序从多视角深度图重建的结果，再做 2 级简化；
+  简化算法比较粗糙，网格带有 123 条边界边，拓扑不一定保持。）
+
+本目录的 bunny-res2.js 由 tools/pack-mesh.js 从该 PLY 文件生成，
+只保留顶点坐标和三角形下标，没有 UV。
+
+使用条款（摘自原网页）
+--------------------
+Please be sure to acknowledge the source of the data and models you take from
+this repository. In each of the listings below, we have cited the source of
+the range data and reconstructed models. You are welcome to use the data and
+models for research purposes. You are also welcome to mirror or redistribute
+them for free. Finally, you may publish images made using these models, or the
+images on this web site, in a scholarly article or book - as long as credit is
+given to the Stanford Computer Graphics Laboratory. However, such models or
+images are not to be used for commercial purposes, nor should they appear in a
+product for sale (with the exception of scholarly journals or books), without
+our permission.
+
+致谢
+----
+Stanford Computer Graphics Laboratory, Stanford 3D Scanning Repository.
+
+如果海报或报告里用了这个模型的渲染图，请注明以上出处。

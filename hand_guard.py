@@ -57,7 +57,9 @@ class HandRelief:
 
 def verify():
     import json,itertools
+    import sys
     from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent / 'earth'))
     from earth_fields import normals
     root=Path('export/earth')
     v=np.fromfile('export/V.bin','<f4').reshape(-1,3).astype(float)

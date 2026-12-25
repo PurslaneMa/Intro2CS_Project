@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网格渲染器 · Engraving-Aware Geometric Texture Synthesis</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<aside id="panel">
+  <header class="head">
+    <h1>网格渲染器</h1>
+    <p>Engraving-Aware Geometric Texture Synthesis<br>渲染模块：接受网格与纹理，输出图片</p>
+  </header>
+
+  <section>
+    <h2>场景</h2>
+    <select id="scene-select" aria-label="预设场景（切换会清空现有物体）"></select>
+    <div class="row wide">
+      <label for="add-select">添加</label>
+      <select id="add-select" aria-label="要添加的物体"></select>
+    </div>
+    <div class="grid2">
+      <button type="button" id="btn-add" class="btn">加入场景</button>
+      <label class="btn file">导入文件…<input type="file" id="file-input" accept=".obj,.ply,.stl,.json" hidden></label>
+    </div>
+    <div class="grid3">
+      <button type="button" id="btn-scene-save" class="btn">保存场景</button>
+      <label class="btn file">打开场景…<input type="file" id="scene-file" accept=".json" hidden></label>
+      <button type="button" id="btn-scene-reset" class="btn">重置</button>
+    </div>
+    <p class="note" id="save-note">场景会自动存在这个浏览器里，关掉再打开还在。</p>
+    <div class="row wide">
+      <label for="naiwa-export">奶蛙刻线</label>
+      <select id="naiwa-export" aria-label="奶蛙的刻线场"></select>
+    </div>
+  </section>
+
+  <section>
+    <h2>物体</h2>
+    <ul id="object-list" class="objects"></ul>
+    <div class="pos">
+      <label>X <input type="number" id="pos-x" step="0.1" disabled></label>
+      <label>Y <input type="number" id="pos-y" step="0.1" disabled></label>
+      <label>Z <input type="number" id="pos-z" step="0.1" disabled></label>
+    </div>
+    <div class="props">
+      <label>颜色 <input type="color" id="prop-color" value="#4f6fa8" disabled></label>
+      <label class="check"><input type="checkbox" id="prop-grain" disabled> 表面颗粒</label>
+    </div>
+    <div class="pos">
+      <label>转 X <input type="number" id="prop-rx" step="5" disabled></label>
+      <label>转 Y <input type="number" id="prop-ry" step="5" disabled></label>
+      <label>转 Z <input type="number" id="prop-rz" step="5" disabled></label>
+    </div>
+    <div class="row">
+      <label for="prop-rough">粗糙度</label>
+      <input type="range" id="prop-rough" min="0" max="1" step="0.01" value="0.55" disabled>
+      <output id="v-rough" for="prop-rough">0.55</output>
+    </div>
+    <div class="row">
+      <label for="prop-scale">缩放</label>
+      <input type="range" id="prop-scale" min="0.1" max="4" step="0.01" value="1" disabled>
+      <output id="v-scale" for="prop-scale">1.00</output>
+    </div>
+    <div id="size-list"></div>
+    <div class="grid2">
+      <button type="button" id="btn-frame" class="btn">居中取景</button>
+      <button type="button" id="btn-clear" class="btn">清空物体</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>纹理（刻线）</h2>
+    <div class="row wide">
+      <label for="tex-field">纹理场</label>
+      <select id="tex-field" aria-label="给选中物体加的刻线纹理"></select>
+    </div>
+    <div class="row">
+      <label for="tex-freq">频率</label>
+      <input type="range" id="tex-freq" min="1" max="8" step="0.5" value="3" disabled>
+      <output id="v-tex-freq" for="tex-freq">3.0</output>
+    </div>
+    <div class="row">
+      <label for="tex-seed">种子</label>
+      <input type="number" id="tex-seed" min="0" max="999999" step="1" value="42" disabled>
+      <button type="button" id="btn-tex-random" disabled>随机</button>
+    </div>
+    <div class="row">
+      <label for="tex-spacing">间距</label>
+      <input type="range" id="tex-spacing" min="0.02" max="0.4" step="0.005" value="0.085" disabled>
+      <output id="v-tex-spacing" for="tex-spacing">0.085</output>
+    </div>
+    <div class="row">
+      <label for="tex-width">槽宽</label>
+      <input type="range" id="tex-width" min="0.004" max="0.06" step="0.001" value="0.015" disabled>
+      <output id="v-tex-width" for="tex-width">0.015</output>
+    </div>
+    <div class="row">
+      <label for="tex-depth">槽深</label>
+      <input type="range" id="tex-depth" min="0" max="0.02" step="0.0005" value="0.004" disabled>
+      <output id="v-tex-depth" for="tex-depth">0.004</output>
+    </div>
+    <div class="row wide">
+      <label for="tex-profile">剖面</label>
+      <select id="tex-profile" aria-label="刻槽剖面" disabled>
+        <option value="cosine">余弦</option>
+        <option value="V">V 形</option>
+        <option value="U">U 形</option>
+      </select>
+    </div>
+    <p class="note" id="tex-note">先选中一个物体。</p>
+  </section>
+
+  <section>
+    <h2>外观与材质</h2>
+    <div class="row wide">
+      <label for="look-mode">线条外观</label>
+      <select id="look-mode" aria-label="线条外观"></select>
+    </div>
+    <div class="props">
+      <label>颜色 A <input type="color" id="look-a" value="#ffffff" disabled></label>
+      <label>颜色 B <input type="color" id="look-b" value="#000000" disabled></label>
+    </div>
+    <div id="look-params"></div>
+    <div class="row">
+      <label for="rend-density">密度</label>
+      <input type="range" id="rend-density" min="0.25" max="4" step="0.05" value="1" disabled>
+      <output id="v-rend-density" for="rend-density">1.00</output>
+    </div>
+    <div class="row">
+      <label for="rend-width">槽宽</label>
+      <input type="range" id="rend-width" min="0.25" max="4" step="0.05" value="1" disabled>
+      <output id="v-rend-width" for="rend-width">1.00</output>
+    </div>
+    <div class="row">
+      <label for="rend-depth">槽深</label>
+      <input type="range" id="rend-depth" min="0" max="3" step="0.05" value="1" disabled>
+      <output id="v-rend-depth" for="rend-depth">1.00</output>
+    </div>
+    <div class="row wide">
+      <label for="mat-preset">材质</label>
+      <select id="mat-preset" aria-label="本身的材质"></select>
+    </div>
+    <div class="props">
+      <label>颜色 A <input type="color" id="mat-a" value="#c89b63" disabled></label>
+      <label>颜色 B <input type="color" id="mat-b" value="#6b4220" disabled></label>
+    </div>
+    <div class="row">
+      <label for="mat-scale">尺度</label>
+      <input type="range" id="mat-scale" min="0.2" max="6" step="0.05" value="1" disabled>
+      <output id="v-mat-scale" for="mat-scale">1.00</output>
+    </div>
+    <div class="row">
+      <label for="mat-contrast">对比</label>
+      <input type="range" id="mat-contrast" min="0" max="2" step="0.05" value="1" disabled>
+      <output id="v-mat-contrast" for="mat-contrast">1.00</output>
+    </div>
+    <div class="row">
+      <label for="mat-rough">粗糙度</label>
+      <input type="range" id="mat-rough" min="0" max="1" step="0.01" value="0.6" disabled>
+      <output id="v-mat-rough" for="mat-rough">0.60</output>
+    </div>
+    <div class="row">
+      <label for="mat-crack">裂纹</label>
+      <input type="range" id="mat-crack" min="0.01" max="0.3" step="0.005" value="0.05" disabled>
+      <output id="v-mat-crack" for="mat-crack">0.050</output>
+    </div>
+    <p class="note" id="look-note">先选中一个物体。</p>
+  </section>
+
+  <section>
+    <h2>区域上色</h2>
+    <div class="seg" id="paint-mode" role="group" aria-label="上色模式">
+      <button type="button" data-paint="off" class="on">关</button>
+      <button type="button" data-paint="pool">选点</button>
+      <button type="button" data-paint="draft">连多边形</button>
+    </div>
+    <div class="row">
+      <label for="paint-color">颜色</label>
+      <input type="color" id="paint-color" value="#e4572e">
+      <button type="button" id="btn-poly-commit">上色</button>
+    </div>
+    <div id="paint-info" class="info"></div>
+    <ul id="poly-list" class="blocks"></ul>
+    <div class="grid2">
+      <button type="button" id="btn-draft-cancel" class="btn">取消连线</button>
+      <button type="button" id="btn-pool-clear" class="btn">清空点池</button>
+    </div>
+    <p class="note">“选点”：点表面加点，再点一下已有的点就删掉。“连多边形”：按顺序点几个点（可以是点池里已有的），再点“上色”。</p>
+  </section>
+
+  <section>
+    <h2>网格信息</h2>
+    <dl id="stats" class="stats"></dl>
+  </section>
+
+  <section>
+    <h2>显示</h2>
+    <div class="seg" id="shade-seg" role="group" aria-label="着色方式">
+      <button type="button" data-shade="auto" class="on">默认</button>
+      <button type="button" data-shade="smooth">平滑</button>
+      <button type="button" data-shade="crease">折痕</button>
+      <button type="button" data-shade="flat">平直</button>
+    </div>
+    <div class="row">
+      <label for="sl-crease">折痕角</label>
+      <input type="range" id="sl-crease" min="0" max="180" step="1" value="40" disabled>
+      <output id="v-crease" for="sl-crease">—</output>
+    </div>
+    <label class="check"><input type="checkbox" id="ck-wire"> 线框叠加</label>
+    <label class="check"><input type="checkbox" id="ck-clay"> 黏土材质</label>
+    <label class="check"><input type="checkbox" id="ck-double"> 双面渲染</label>
+    <label class="check"><input type="checkbox" id="ck-ground" checked> 显示地面</label>
+    <label class="check"><input type="checkbox" id="ck-axes" checked> 坐标轴</label>
+    <label class="check"><input type="checkbox" id="ck-grid"> 地面网格</label>
+    <label class="check"><input type="checkbox" id="ck-bloom"> 泛光（发光、极光、宝石用）</label>
+    <div class="row">
+      <label for="sl-bloom-s">泛光强度</label>
+      <input type="range" id="sl-bloom-s" min="0" max="3" step="0.05" value="0.8">
+      <output id="v-bloom-s" for="sl-bloom-s">0.80</output>
+    </div>
+    <div class="row">
+      <label for="sl-bloom-r">泛光半径</label>
+      <input type="range" id="sl-bloom-r" min="0" max="1" step="0.05" value="0.5">
+      <output id="v-bloom-r" for="sl-bloom-r">0.50</output>
+    </div>
+    <div class="row">
+      <label for="sl-bloom-t">泛光阈值</label>
+      <input type="range" id="sl-bloom-t" min="0" max="3" step="0.05" value="1">
+      <output id="v-bloom-t" for="sl-bloom-t">1.00</output>
+    </div>
+    <label class="check"><input type="checkbox" id="ck-anim"> 动画（流动效果）</label>
+  </section>
+
+  <section>
+    <h2>光源</h2>
+    <div class="row">
+      <label for="sl-amb">环境光</label>
+      <input type="range" id="sl-amb" min="0" max="2" step="0.05">
+      <output id="v-amb" for="sl-amb"></output>
+    </div>
+    <label class="check"><input type="checkbox" id="ck-gizmos" checked> 显示光源图标</label>
+    <ul id="light-list" class="lights"></ul>
+    <div class="grid2">
+      <button type="button" id="btn-add-dir" class="btn">加平行光</button>
+      <button type="button" id="btn-add-point" class="btn">加点光源</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>分块上色</h2>
+    <div class="seg" id="block-tools" role="group" aria-label="分块方式">
+      <button type="button" data-block="components">连通分量</button>
+      <button type="button" data-block="bands">高度分层</button>
+      <button type="button" data-block="phase">刻线分带</button>
+    </div>
+    <div class="row">
+      <label for="sl-bands">块数</label>
+      <input type="range" id="sl-bands" min="2" max="12" step="1" value="4">
+      <output id="v-bands" for="sl-bands">4</output>
+    </div>
+    <label class="check"><input type="checkbox" id="ck-brush"> 点选分块（先点物体，再点表面）</label>
+    <div class="row">
+      <label for="sl-brush">画笔</label>
+      <input type="range" id="sl-brush" min="1" max="60" step="1" value="10">
+      <output id="v-brush" for="sl-brush">10%</output>
+    </div>
+    <ul id="block-list" class="blocks"></ul>
+    <button type="button" id="btn-block-clear" class="btn">清除分块</button>
+  </section>
+
+  <section>
+    <h2>面索引</h2>
+    <div class="row wide">
+      <label for="sel-facecolor">面上色</label>
+      <select id="sel-facecolor">
+        <option value="">关</option>
+        <option value="rainbow">彩虹（按索引顺序）</option>
+        <option value="bands">分色（索引模 8）</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="in-face">定位面</label>
+      <input type="number" id="in-face" min="0" step="1" value="0">
+      <button type="button" id="btn-face-show">显示</button>
+    </div>
+    <div id="face-info" class="info"></div>
+  </section>
+
+  <section>
+    <h2>相机</h2>
+    <div class="seg" id="cam-seg" role="group" aria-label="相机预设">
+      <button type="button" data-cam="iso">等轴</button>
+      <button type="button" data-cam="front">正视</button>
+      <button type="button" data-cam="side">侧视</button>
+      <button type="button" data-cam="top">俯视</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>纹理槽位 <span class="tag">预留接口</span></h2>
+    <ul id="slot-list" class="slots"></ul>
+    <button type="button" id="btn-clear-tex" class="btn">全部清除</button>
+  </section>
+
+  <section>
+    <h2>导出</h2>
+    <div class="row">
+      <label for="sel-res">分辨率</label>
+      <select id="sel-res">
+        <option value="1280x720">1280 × 720</option>
+        <option value="1920x1080" selected>1920 × 1080</option>
+        <option value="2560x1440">2560 × 1440</option>
+        <option value="3840x2160">3840 × 2160</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <button type="button" id="btn-png" class="btn primary">导出 PNG</button>
+      <button type="button" id="btn-obj" class="btn">导出 OBJ</button>
+    </div>
+    <p class="note">照片里不含坐标轴、网格、线框、选中框、光源图标和上色用的点与线。</p>
+  </section>
+</aside>
+
+<main id="stage">
+  <div id="hint">左键拖动 旋转 · 右键拖动 平移 · 滚轮 缩放 · W/A/S/D 移动相机 · Q/E 升降 · 方向键移动选中物体 · PageUp/PageDown 升降物体 · 把 OBJ / PLY / STL 拖进窗口可导入</div>
+  <div id="drop" hidden>松开以导入网格或场景</div>
+  <div id="toast" hidden></div>
+  <div id="fatal" hidden></div>
+</main>
+
+<!-- three.js r128（本地，离线可用） -->
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/OrbitControls.js"></script>
+<!-- 网格核心（纯 JS） -->
+<script src="src/core/mesh-data.js"></script>
+<script src="src/core/mesh-io.js"></script>
+<script src="src/core/mesh-gen.js"></script>
+<script src="src/core/texture-slots.js"></script>
+<script src="src/core/assets.js"></script>
+<script src="src/core/naiwa.js"></script>
+<script src="src/core/looks.js"></script>
+<script src="src/core/fields.js"></script>
+<script src="src/core/mesh-pick.js"></script>
+<!-- 打包好的网格资源 -->
+<script src="assets/stanford-bunny/bunny-res2.js"></script>
+<script src="assets/naiwa/naiwa-lite-export.js"></script>
+<!-- 渲染层 -->
+<script src="src/render/postfx.js"></script>
+<script src="src/render/stage.js"></script>
+<script src="src/render/surface.js"></script>
+<script src="src/render/capture.js"></script>
+<script src="src/render/accumulate.js"></script>
+<script src="src/render/naiwa-surface.js"></script>
+<script src="src/render/face-overlay.js"></script>
+<!-- 场景与界面 -->
+<script src="src/app/scenes.js"></script>
+<script src="src/app/ui.js"></script>
+<script src="src/app/app.js"></script>
+</body>
+</html>
